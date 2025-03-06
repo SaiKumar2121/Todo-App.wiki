@@ -1,7 +1,14 @@
 # Get Started with Errsole Storage API
 
 ## Overview
-Errsole expects each storage module to be implemented as a **class**, with a set of predefined functions that handle different scenarios. These functions ensure that logs, users, configurations, and notifications are stored and retrieved consistently across different storage backends.
+Errsole storage module currently supports four storage backends: MySQL, SQLite, PostgreSQL, and MongoDB. If any contributor wants to build a new storage module for Errsole, they must follow the guidelines and ensure that their implementation adheres to the required functions, behaviors, and best practices.
+
+### Must-Have Storage Class Structure
+Each storage module **must be implemented as a class** that:
+- Initializes the storage connection in the **constructor**.
+- Defines the **required tables or collections** in the `ensureTables()` function.
+- Implements all **core logging functions** with identical behavior across all storage backends.
+- Follows **Errsole’s response structure** to maintain compatibility with the UI and existing integrations.
 
 Each storage module must implement:
 
