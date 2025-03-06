@@ -168,6 +168,84 @@ async flushLogs() {
 
 ---
 
+## getLogs() – Retrieving Logs
+
+### Function Purpose:
+The `getLogs()` function is responsible for retrieving logs from the storage module based on various filter criteria. It allows developers to fetch logs within a specified time range, filter by log level, source, hostname, and other parameters.
+
+### Accepted Parameters:
+| Parameter       | Type       | Description |
+|----------------|-----------|-------------|
+| `lt_id`        | `number`  | Fetch logs with ID less than this value (for pagination) |
+| `gt_id`        | `number`  | Fetch logs with ID greater than this value (for pagination) |
+| `errsole_id`   | `number`  | Filter logs by a specific Errsole instance ID |
+| `lte_timestamp`| `Date`    | Fetch logs that were created before this timestamp |
+| `gte_timestamp`| `Date`    | Fetch logs that were created after this timestamp |
+| `hostnames`    | `string[]`| Filter logs by an array of hostnames |
+| `level_json`   | `Array<{source: string, level: string}>` | Filter logs by specific sources and levels |
+| `limit`        | `number`  | Number of logs to fetch (default: 100) |
+
+### How It Works:
+1. **Default Log Limit:** If no limit is provided, it defaults to 100 logs.
+2. **Filtering by Hostname:** Filters logs by specific hostnames if provided.
+3. **Filtering by Source and Level:** If a `level_json` object is passed, it filters logs based on the source and level.
+4. **Filtering by Errsole ID:** Retrieves logs based on a specific `errsole_id` if provided.
+5. **Filtering by Log ID:** Supports pagination using `lt_id` (less than) and `gt_id` (greater than) filters.
+6. **Filtering by Timestamp:** Supports retrieving logs within a date range using `lte_timestamp` (less than or equal to) and `gte_timestamp` (greater than or equal to).
+7. **Sorting:**
+   - Default sort order is `id DESC` (latest logs first).
+   - If `gt_id` or `gte_timestamp` is provided, logs are sorted in ascending order (`id ASC`).
+   - If `lt_id` or `lte_timestamp` is used, logs are sorted in descending order (`id DESC`).
+8. **Database Query Execution:** Constructs an SQL `WHERE` clause dynamically based on provided filters and executes the query.
+9. **Response Formatting:** Returns the logs in an array with proper formatting.
+
+### Example Request Format:
+```json
+{
+  "filters": {
+    "lt_id": 200,
+    "gte_timestamp": "2024-03-06T00:00:00Z",
+    "hostnames": ["server-1", "server-2"],
+    "level_json": [
+      { "source": "auth-service", "level": "error" }
+    ],
+    "limit": 50
+  }
+}
+```
+
+### Example Response:
+```json
+{
+  "items": [
+    {
+      "id": 198,
+      "timestamp": "2024-03-06T12:30:00Z",
+      "hostname": "server-1",
+      "source": "auth-service",
+      "level": "error",
+      "message": "Login failed due to invalid credentials",
+      "errsole_id": 10
+    },
+    {
+      "id": 199,
+      "timestamp": "2024-03-06T12:32:00Z",
+      "hostname": "server-2",
+      "source": "payment-service",
+      "level": "warning",
+      "message": "Payment processing took longer than expected",
+      "errsole_id": 15
+    }
+  ]
+}
+```
+
+### Error Handling:
+- **400 Bad Request:** If invalid parameters are provided.
+- **500 Internal Server Error:** If there is an issue executing the query in the database.
+
+---
+
 
 ## Next Steps
 Next, we will implement the function for inserting and retrieving logs (`postLogs` and `getLogs`). Stay tuned!
