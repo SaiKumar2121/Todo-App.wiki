@@ -1,216 +1,90 @@
 # Get Started with Errsole Storage API
 
 ## Overview
-This guide provides details on each storage API endpoint in Errsole, including request parameters, expected JSON responses, and possible error codes. The API works consistently across all supported storage modules: **MySQL, SQLite, MongoDB, and PostgreSQL**.
+Errsole expects each storage module to be implemented as a **class**, with a set of predefined functions that handle different scenarios. These functions ensure that logs, users, configurations, and notifications are stored and retrieved consistently across different storage backends.
 
-## 1. Post Logs
-**Endpoint:**
-```http
-POST /api/logs
-```
-**Description:**
-Stores log entries in the database.
+Each storage module must implement:
+1. **ensureTables()** - Ensures required tables/collections exist.
+2. **postLogs()** – Stores logs.
+3. **getLogs()** – Retrieves logs based on filters.
+4. **searchLogs()** – Searches logs by text.
+5. **insertNotificationItem()** – Manages notifications.
+6. **getMeta()** – Retrieves metadata of logs.
+7. **createUser(), verifyUser(), getAllUsers()** – User management.
+8. **getConfig(), setConfig(), deleteConfig()** – Configuration management.
 
-### Request Parameters
-```json
-{
-  "logs": [
-    {
-      "timestamp": "2024-03-06T12:30:00Z",
-      "hostname": "server-1",
-      "source": "auth-service",
-      "level": "error",
-      "message": "Login failed due to invalid credentials",
-      "meta": "{\"user_id\": 12345}"
-    }
-  ]
-}
-```
-
-### Success Response
-```json
-{
-  "status": "success",
-  "message": "Logs stored successfully"
-}
-```
-
-### Error Responses
-- **400 Bad Request:** Missing or invalid parameters
-- **500 Internal Server Error:** Database failure
+We'll add these functions step by step. Let's start with `ensureTables()`.
 
 ---
 
-## 2. Get Logs
-**Endpoint:**
-```http
-GET /api/logs
-```
-**Description:**
-Retrieves log entries based on filters.
+## 1. ensureTables() – Ensuring Required Tables Exist
+**Function Purpose:**
+The `ensureTables()` function is responsible for checking if the necessary tables exist, and if they don’t, it creates them. The function must ensure that the following tables are present:
 
-### Query Parameters
-- `lt_id` (number, optional) - Fetch logs with ID less than this
-- `gt_id` (number, optional) - Fetch logs with ID greater than this
-- `errsole_id` (number, optional) - Filter logs by Errsole ID
-- `lte_timestamp` (date, optional) - Get logs before this timestamp
-- `gte_timestamp` (date, optional) - Get logs after this timestamp
-- `hostnames` (array, optional) - List of hostnames to filter logs
-- `limit` (number, default: 100) - Maximum logs to retrieve
+- **logs**: Stores log data.
+- **users**: Stores user credentials.
+- **config**: Stores configuration settings.
+- **notifications**: Stores notification data.
 
-### Example Request
-```http
-GET /api/logs?gte_timestamp=2024-03-06T00:00:00Z&limit=50
-```
+### MySQL Example Implementation
+```js
+async ensureTables() {
+  const tableQueries = [
+    `CREATE TABLE IF NOT EXISTS errsole_logs (
+      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      hostname VARCHAR(63),
+      pid INT,
+      source VARCHAR(31),
+      timestamp TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3),
+      level VARCHAR(31) DEFAULT 'info',
+      message TEXT,
+      meta TEXT,
+      errsole_id BIGINT,
+      INDEX (hostname, source, level, id),
+      INDEX (hostname, id),
+      INDEX (source, level, id),
+      INDEX (timestamp, id),
+      FULLTEXT INDEX (message)
+    )`,
+    `CREATE TABLE IF NOT EXISTS errsole_users (
+      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      name VARCHAR(255),
+      email VARCHAR(255) UNIQUE NOT NULL,
+      hashed_password VARCHAR(255) NOT NULL,
+      role VARCHAR(255) NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS errsole_config (
+      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      key VARCHAR(255) UNIQUE NOT NULL,
+      value TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS errsole_notifications (
+      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      errsole_id BIGINT,
+      hostname VARCHAR(255),
+      hashed_message VARCHAR(255),
+      created_at TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3),
+      updated_at TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+      INDEX (hostname, hashed_message, created_at),
+      INDEX (created_at)
+    )`
+  ];
 
-### Success Response
-```json
-{
-  "items": [
-    {
-      "id": 1,
-      "timestamp": "2024-03-06T12:30:00Z",
-      "hostname": "server-1",
-      "source": "auth-service",
-      "level": "error",
-      "message": "Login failed due to invalid credentials",
-      "meta": "{\"user_id\": 12345}"
-    }
-  ]
-}
-```
-
-### Error Responses
-- **400 Bad Request:** Invalid filter parameters
-- **500 Internal Server Error:** Database failure
-
----
-
-## 3. Search Logs
-**Endpoint:**
-```http
-GET /api/logs/search
-```
-**Description:**
-Search for log entries based on text queries.
-
-### Query Parameters
-- `search_terms` (string[], required) - List of search terms
-- `filters` (object, optional) - Filters similar to Get Logs
-
-### Example Request
-```http
-GET /api/logs/search?search_terms=["Login", "error"]&gte_timestamp=2024-03-06T00:00:00Z
-```
-
-### Success Response
-```json
-{
-  "items": [
-    {
-      "id": 1,
-      "timestamp": "2024-03-06T12:30:00Z",
-      "hostname": "server-1",
-      "source": "auth-service",
-      "level": "error",
-      "message": "Login failed due to invalid credentials",
-      "meta": "{\"user_id\": 12345}"
-    }
-  ],
-  "filters": {
-    "search_terms": ["Login", "error"],
-    "gte_timestamp": "2024-03-06T00:00:00Z"
+  for (const query of tableQueries) {
+    await this.executeQuery(query);
   }
 }
 ```
 
-### Error Responses
-- **400 Bad Request:** Invalid search query
-- **500 Internal Server Error:** Database failure
+### Explanation:
+1. **Logs Table:** Indexed on hostname, source, level, timestamp, and message (full-text search enabled).
+2. **Users Table:** Stores user credentials, enforcing unique email.
+3. **Config Table:** Stores key-value configuration settings.
+4. **Notifications Table:** Stores notifications with indexed timestamps for fast retrieval.
 
----
-
-## 4. Delete Expired Logs
-**Endpoint:**
-```http
-DELETE /api/logs/expired
-```
-**Description:**
-Deletes logs older than the configured TTL.
-
-### Success Response
-```json
-{
-  "status": "success",
-  "message": "Expired logs deleted"
-}
-```
-
-### Error Responses
-- **500 Internal Server Error:** Database failure
-
----
-
-## 5. Insert Notification Item
-**Endpoint:**
-```http
-POST /api/notifications
-```
-**Description:**
-Inserts a notification and returns count information.
-
-### Request Parameters
-```json
-{
-  "errsole_id": 1,
-  "hostname": "server-1",
-  "hashed_message": "5f4dcc3b5aa765d61d8327deb882cf99"
-}
-```
-
-### Success Response
-```json
-{
-  "previousNotificationItem": {
-    "id": 12,
-    "hostname": "server-1",
-    "hashed_message": "5f4dcc3b5aa765d61d8327deb882cf99",
-    "created_at": "2024-03-05T15:00:00Z"
-  },
-  "todayNotificationCount": 3
-}
-```
-
-### Error Responses
-- **500 Internal Server Error:** Database failure
-
----
-
-## 6. Delete Expired Notifications
-**Endpoint:**
-```http
-DELETE /api/notifications/expired
-```
-**Description:**
-Deletes notifications older than the configured TTL.
-
-### Success Response
-```json
-{
-  "status": "success",
-  "message": "Expired notifications deleted"
-}
-```
-
-### Error Responses
-- **500 Internal Server Error:** Database failure
+This function runs during the initialization phase of the storage module to ensure database readiness.
 
 ---
 
 ## Next Steps
-- Make sure you are using the correct storage module configuration for your database.
-- Refer to the **Errsole Storage API Guidelines** for contributing new storage backends.
-- Reach out to the Errsole development team if you need further assistance.
-
-By following this guide, developers can integrate and use Errsole's storage APIs efficiently. 🚀
-
+Next, we will implement the function for inserting and retrieving logs (`postLogs` and `getLogs`). Stay tuned!
