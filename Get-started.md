@@ -145,7 +145,7 @@ async flushLogs() {
   return await new Promise((resolve, reject) => {
     this.pool.getConnection((err, connection) => {
       if (err) return reject(err);
-      connection.query(`INSERT IGNORE INTO ${this.logsTable} (timestamp, hostname, pid, source, level, message, meta, errsole_id) VALUES ?`, [values], () => {
+      connection.query(`INSERT IGNORE INTO errsole_logs (timestamp, hostname, pid, source, level, message, meta, errsole_id) VALUES ?`, [values], () => {
         connection.release();
         if (err) return reject(err);
         resolve({});
