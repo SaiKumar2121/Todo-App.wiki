@@ -4,16 +4,8 @@
 Errsole expects each storage module to be implemented as a **class**, with a set of predefined functions that handle different scenarios. These functions ensure that logs, users, configurations, and notifications are stored and retrieved consistently across different storage backends.
 
 Each storage module must implement:
-1. **<a href="# ensureTables() – Ensuring Required Tables Exist">ensuretables()</a>** - Ensures required tables/collections exist.
-2. **[postLogs()](#postlogs--storing-logs-in-the-database)](#postlogs--storing-logs-in-the-database)** – Stores logs.
-3. **[getLogs()](#getlogs--retrieving-logs)](#getlogs--retrieving-logs)** – Retrieves logs based on filters.
-4. **[[searchLogs()](https://chatgpt.com/c/67c93889-e660-800f-b456-f96c6017ad9b#searchlogs--searching-logs-by-text)](#searchlogs--searching-logs-by-text)** – Searches logs by text.
-5. **[[insertNotificationItem()](https://chatgpt.com/c/67c93889-e660-800f-b456-f96c6017ad9b#insertnotificationitem--managing-notifications)](#insertnotificationitem--managing-notifications)** – Manages notifications.
-6. **[[getMeta()](https://chatgpt.com/c/67c93889-e660-800f-b456-f96c6017ad9b#getmeta--retrieving-log-metadata)](#getmeta--retrieving-log-metadata)** – Retrieves metadata of logs.
-7. **[[createUser(), verifyUser(), getAllUsers()](https://chatgpt.com/c/67c93889-e660-800f-b456-f96c6017ad9b#user-management-functions)](#user-management-functions)** – User management.
-8. **[[getConfig(), setConfig(), deleteConfig()](https://chatgpt.com/c/67c93889-e660-800f-b456-f96c6017ad9b#configuration-management-functions)](#configuration-management-functions)** – Configuration management.
 
-We'll add these functions step by step. Let's start with `ensureTables()`.
+1. **[ensureTables()](#ensuretables--ensuring-required-tables-exist)** – Ensuring Required Tables Exist
 
 ---
 
