@@ -6,6 +6,7 @@ Errsole expects each storage module to be implemented as a **class**, with a set
 Each storage module must implement:
 
 1. **[ensureTables()](#ensuretables--ensuring-required-tables-exist)** – Ensuring Required Tables Exist
+2. **[postLogs()](#postLogs--storing-logs)** – Stores logs.
 
 ---
 
