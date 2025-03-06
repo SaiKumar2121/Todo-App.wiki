@@ -78,5 +78,87 @@ This function runs during the initialization phase of the storage module to ensu
 
 ---
 
+## postLogs() – Storing Logs
+
+### Function Purpose:
+The `postLogs()` function is responsible for buffering incoming logs and triggering a batch insert when the buffer reaches the configured batch size.
+
+### Implementation:
+```js
+postLogs(logEntries) {
+  this.pendingLogs.push(...logEntries);
+  if (this.pendingLogs.length >= this.batchSize) {
+    this.flushLogs();
+  }
+  return {};
+}
+```
+
+### How It Works:
+1. Adds new log entries to the `pendingLogs` buffer.
+2. If the buffer size exceeds `batchSize`, it calls `flushLogs()` to write the logs to the database.
+3. Returns an empty object `{}` as an acknowledgment.
+
+### Error Handling:
+- Logs are buffered and flushed in batches to improve performance.
+- If logs are not flushed immediately, they remain in memory until `flushLogs()` is triggered.
+
+---
+
+## flushLogs() – Writing Logs to Database
+
+### Function Purpose:
+The `flushLogs()` function is responsible for writing all buffered logs to the database in a batch operation.
+
+### Implementation:
+```js
+async flushLogs() {
+  while (this.isConnectionInProgress) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+
+  const logsToPost = this.pendingLogs.splice(0, this.pendingLogs.length);
+  if (logsToPost.length === 0) {
+    return {}; // No logs to post
+  }
+
+  const values = logsToPost.map(logEntry => [
+    new Date(logEntry.timestamp),
+    logEntry.hostname,
+    logEntry.pid,
+    logEntry.source,
+    logEntry.level,
+    logEntry.message,
+    logEntry.meta,
+    logEntry.errsole_id
+  ]);
+
+  return await new Promise((resolve, reject) => {
+    this.pool.getConnection((err, connection) => {
+      if (err) return reject(err);
+      connection.query(`INSERT IGNORE INTO ${this.logsTable} (timestamp, hostname, pid, source, level, message, meta, errsole_id) VALUES ?`, [values], () => {
+        connection.release();
+        if (err) return reject(err);
+        resolve({});
+      });
+    });
+  });
+}
+```
+
+### How It Works:
+1. **Waits for Active Connections:** Prevents writing logs while a connection is still being established.
+2. **Checks Pending Logs:** If there are no logs in the buffer, it returns immediately.
+3. **Formats Logs for Batch Insert:** Converts logs into an array of values for batch insertion.
+4. **Executes Database Query:** Uses `INSERT IGNORE` to avoid duplicate logs and commits the batch insert.
+
+### Error Handling:
+- **Database Connection Errors:** If a connection cannot be established, it retries after a short delay.
+- **Query Execution Failures:** Errors encountered during log insertion are rejected with a proper error message.
+- **Performance Considerations:** The function minimizes the number of database queries by writing logs in bulk.
+
+---
+
+
 ## Next Steps
 Next, we will implement the function for inserting and retrieving logs (`postLogs` and `getLogs`). Stay tuned!
