@@ -16,6 +16,7 @@ Each storage module must implement:
 2. **[postLogs()](#postLogs--storing-logs)** – Stores logs.
 3. **[flushLogs()](#flushLogs--writing-logs-to-database)** – Flushes logs to the database.
 4. **[getLogs()](#getLogs--retrieving-logs)** – Retrieves logs based on filters.
+5. **[searchLogs()](#searchLogs--Searching-logs)** – Searches logs by text.
 
 ---
 
@@ -236,6 +237,86 @@ The `getLogs()` function is responsible for retrieving logs from the storage mod
       "level": "warning",
       "message": "Payment processing took longer than expected",
       "errsole_id": 15
+    }
+  ]
+}
+```
+
+### Error Handling:
+- **400 Bad Request:** If invalid parameters are provided.
+- **500 Internal Server Error:** If there is an issue executing the query in the database.
+
+---
+
+## searchLogs() – Searching Logs
+
+### Function Purpose:
+The `searchLogs()` function is responsible for retrieving logs that match specific search terms. It allows developers to search logs by text while applying additional filters like hostname, log level, source, and timestamps.
+
+### Accepted Parameters:
+| Parameter       | Type       | Description |
+|----------------|-----------|-------------|
+| `searchTerms`  | `string[]`| Array of search terms to match against log messages |
+| `lt_id`        | `number`  | Fetch logs with ID less than this value (for pagination) |
+| `gt_id`        | `number`  | Fetch logs with ID greater than this value (for pagination) |
+| `errsole_id`   | `number`  | Filter logs by a specific Errsole instance ID |
+| `lte_timestamp`| `Date`    | Fetch logs that were created before this timestamp |
+| `gte_timestamp`| `Date`    | Fetch logs that were created after this timestamp |
+| `hostnames`    | `string[]`| Filter logs by an array of hostnames |
+| `level_json`   | `Array<{source: string, level: string}>` | Filter logs by specific sources and levels |
+| `limit`        | `number`  | Number of logs to fetch (default: 100) |
+
+### How It Works:
+1. **Text-Based Search:** Searches logs by checking if any of the provided search terms match the log message field.
+2. **Default Log Limit:** Defaults to fetching 100 logs if no limit is provided.
+3. **Filtering by Hostname:** Filters logs by specific hostnames if provided.
+4. **Filtering by Source and Level:** If `level_json` is passed, it filters logs based on source and level.
+5. **Filtering by Errsole ID:** Retrieves logs based on a specific `errsole_id` if provided.
+6. **Filtering by Log ID:** Supports pagination using `lt_id` (less than) and `gt_id` (greater than) filters.
+7. **Filtering by Timestamp:** Supports retrieving logs within a date range using `lte_timestamp` (less than or equal to) and `gte_timestamp` (greater than or equal to).
+8. **Sorting:**
+   - Default sort order is `id DESC` (latest logs first).
+   - If `gt_id` or `gte_timestamp` is provided, logs are sorted in ascending order (`id ASC`).
+   - If `lt_id` or `lte_timestamp` is used, logs are sorted in descending order (`id DESC`).
+9. **Database Query Execution:** Uses full-text search or pattern matching depending on the storage backend.
+10. **Response Formatting:** Returns the logs in an array with proper formatting.
+
+### Example Request Format:
+```json
+{
+  "searchTerms": ["error", "failed"],
+  "filters": {
+    "lte_timestamp": "2024-03-06T00:00:00Z",
+    "hostnames": ["server-1", "server-2"],
+    "level_json": [
+      { "source": "auth-service", "level": "error" }
+    ],
+    "limit": 50
+  }
+}
+```
+
+### Example Response:
+```json
+{
+  "items": [
+    {
+      "id": 210,
+      "timestamp": "2024-03-06T14:00:00Z",
+      "hostname": "server-1",
+      "source": "auth-service",
+      "level": "error",
+      "message": "User login failed: incorrect password",
+      "errsole_id": 12
+    },
+    {
+      "id": 215,
+      "timestamp": "2024-03-06T14:05:00Z",
+      "hostname": "server-2",
+      "source": "payment-service",
+      "level": "error",
+      "message": "Payment authorization failed due to invalid card details",
+      "errsole_id": 20
     }
   ]
 }
