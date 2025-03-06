@@ -15,6 +15,7 @@ Each storage module must implement:
 1. **[ensureTables()](#ensuretables--ensuring-required-tables-exist)** – Ensuring Required Tables Exist
 2. **[postLogs()](#postLogs--storing-logs)** – Stores logs.
 3. **[flushLogs()](#flushLogs--writing-logs-to-database)** – Flushes logs to the database.
+4. **[getLogs()](#getLogs--retrieving-logs)** – Retrieves logs based on filters.
 
 ---
 
