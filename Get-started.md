@@ -17,6 +17,8 @@ Each storage module must implement:
 3. **[flushLogs()](#flushLogs--writing-logs-to-database)** – Flushes logs to the database.
 4. **[getLogs()](#getLogs--retrieving-logs)** – Retrieves logs based on filters.
 5. **[searchLogs()](#searchLogs--Searching-logs)** – Searches logs by text.
+6. **[getMeta()](#getMeta--Retrieving-log-metadata)** – Retrieves metadata of logs
+7. **[ensureLogsTTL()](#ensureLogsTTL--managing-log-retention)** – Manages log retention based on TTL settings.
 
 ---
 
@@ -327,6 +329,82 @@ The `searchLogs()` function is responsible for retrieving logs that match specif
 - **500 Internal Server Error:** If there is an issue executing the query in the database.
 
 ---
+
+## getMeta() – Retrieving Log Metadata
+
+### Function Purpose:
+The `getMeta()` function retrieves the metadata associated with a log entry. This metadata can contain additional contextual information about the log, which is useful for debugging and tracing.
+
+### Accepted Parameters:
+| Parameter | Type   | Description |
+|-----------|--------|-------------|
+| `id`      | `number` | The unique ID of the log entry whose metadata is being requested. |
+
+### How It Works:
+1. **Takes a Log ID (`id`)** as input.
+2. **Queries the database** to fetch the corresponding metadata.
+3. **Returns the metadata** if the log entry exists.
+4. **Handles errors** if the log entry is not found or if there's a database error.
+
+### Example Request Format:
+```json
+{
+  "id": 198
+}
+```
+
+### Example Response:
+```json
+{
+  "item": {
+    "id": 198,
+    "meta": "{ \"user_agent\": \"Mozilla/5.0\", \"ip_address\": \"192.168.1.1\" }"
+  }
+}
+```
+
+### Error Handling:
+- **404 Not Found:** If the log entry does not exist.
+- **500 Internal Server Error:** If there is an issue executing the query in the database.
+
+---
+
+## ensureLogsTTL() – Managing Log Retention
+
+### Function Purpose:
+The `ensureLogsTTL()` function ensures that logs are stored based on a **time-to-live (TTL)** configuration. This function checks if a TTL value exists in the configuration and sets it if it's missing. 
+
+### How It Works:
+1. **Defines a default TTL** (30 days) if no value is set.
+2. **Fetches the existing TTL configuration** from the database.
+3. **If no TTL is set,** it stores the default value.
+4. **The TTL configuration is stored in the `errsole_config` table of Errsole**, where key-value pairs manage different system settings.
+
+### Table Reference (`errsole_config`):
+| Column Name | Type | Description |
+|-------------|------|-------------|
+| `id` | `BIGINT` | Unique identifier for the configuration entry |
+| `key` | `VARCHAR(255)` | The configuration key (e.g., `logsTTL`) |
+| `value` | `TEXT` | The configuration value (e.g., TTL duration in milliseconds) |
+
+### Example Request Format:
+No direct request is needed; this function runs automatically during initialization.
+
+### Example Response:
+```json
+{
+  "status": "TTL ensured",
+  "logsTTL": "2592000000"  
+}
+```
+
+(The TTL value is in milliseconds: 30 days = 30 * 24 * 60 * 60 * 1000)
+
+### Error Handling:
+- **500 Internal Server Error:** If there is an issue retrieving or setting the TTL configuration in the `errsole_config` table.
+
+---
+
 
 
 ## Next Steps
