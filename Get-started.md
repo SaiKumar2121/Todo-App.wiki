@@ -114,7 +114,7 @@ postLogs(logEntries) {
 
 ### Error Handling:
 - Logs are buffered and flushed in batches to improve performance.
-- If logs are not flushed immediately, they remain in memory until `flushLogs()` is triggered.
+- If logs are not flushed immediately, they remain in memory until [flushLogs()](#flushLogs--Writing-logs-to-database) is triggered.
 
 ---
 
